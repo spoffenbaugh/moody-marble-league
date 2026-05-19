@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { BrowserRouter, Link, Route, Routes, useParams } from 'react-router-dom'
 import TeamsPage from './pages/TeamsPage'
 import HistoryPage from './pages/HistoryPage'
+import ScoresPage from './pages/ScoresPage'
 
 // ─── TYPES ─────────────────────────────────────────────────────────────────────
 interface Article {
@@ -140,7 +141,7 @@ const articles: Article[] = [
   },
 ]
 
-// ─── STANDINGS — updated with corrected averages ───────────────────────────────
+// ─── STANDINGS ─────────────────────────────────────────────────────────────────
 const standings: Standing[] = [
   { team: 'HemoGoblins',  logo: '/images/teams/hemo-goblins.png',  tournaments: 6, aggregate: 30, average: '5.00' },
   { team: 'Tankers',      logo: '/images/teams/tankers.png',        tournaments: 1, aggregate: 6,  average: '6.00' },
@@ -292,6 +293,7 @@ function Header() {
     { label: 'Home',     to: '/' },
     { label: 'Teams',    to: '/teams' },
     { label: 'Articles', to: '/articles' },
+    { label: 'Scores',   to: '/scores' },
     { label: 'History',  to: '/history' },
   ]
 
@@ -319,7 +321,7 @@ function Header() {
           </Link>
 
           <nav className="desktop-nav" style={{ alignItems: 'center', gap: 0 }}>
-            {[{ label: 'Home', to: '/' }, { label: 'Teams', to: '/teams' }, { label: 'Articles', to: '/articles' }].map((item) => (
+            {[{ label: 'Home', to: '/' }, { label: 'Teams', to: '/teams' }, { label: 'Articles', to: '/articles' }, { label: 'Scores', to: '/scores' }].map((item) => (
               <Link key={item.label} to={item.to}
                 style={{ fontFamily: "'Barlow Condensed', Arial Narrow, Arial, sans-serif", fontWeight: 700, fontSize: 13, letterSpacing: '0.15em', textTransform: 'uppercase', color: '#1a2a6e', textDecoration: 'none', padding: '6px 14px', borderBottom: '3px solid transparent', transition: 'color 0.15s, border-color 0.15s' }}
                 onMouseEnter={e => { e.currentTarget.style.color = '#C8102E'; e.currentTarget.style.borderBottomColor = '#C8102E' }}
@@ -393,7 +395,7 @@ function Footer() {
         </div>
         <div style={{ fontFamily: "'Barlow', Arial, sans-serif", fontSize: 13, color: 'rgba(255,255,255,0.45)' }}>Competitive marble racing since Season 1 · 2016–2025</div>
         <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
-          {[{ label: 'Teams', to: '/teams' }, { label: 'Articles', to: '/articles' }, { label: 'History', to: '/history' }, { label: 'Home', to: '/' }].map((item) => (
+          {[{ label: 'Teams', to: '/teams' }, { label: 'Articles', to: '/articles' }, { label: 'Scores', to: '/scores' }, { label: 'History', to: '/history' }, { label: 'Home', to: '/' }].map((item) => (
             <Link key={item.label} to={item.to}
               style={{ fontFamily: "'Barlow Condensed', Arial Narrow, Arial, sans-serif", fontWeight: 700, fontSize: 12, letterSpacing: '0.2em', textTransform: 'uppercase', color: 'rgba(255,255,255,0.5)', textDecoration: 'none', transition: 'color 0.15s' }}
               onMouseEnter={e => (e.currentTarget.style.color = '#C8102E')}
@@ -519,10 +521,11 @@ export default function App() {
         <Header />
         <Routes>
           <Route path="/"               element={<HomePage />} />
-          <Route path="/teams/"        element={<TeamsPage />} />
+          <Route path="/teams/*"        element={<TeamsPage />} />
           <Route path="/articles"       element={<ArticlesPage />} />
           <Route path="/articles/:slug" element={<ArticlePage />} />
           <Route path="/history/*"      element={<HistoryPage />} />
+          <Route path="/scores"         element={<ScoresPage />} />
         </Routes>
         <Footer />
       </div>
