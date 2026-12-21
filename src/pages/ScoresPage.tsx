@@ -34,11 +34,11 @@ function zone(team: Team, stage: Stage): 'safe' | 'edge' | 'danger' | 'out' {
   return team.divisionRank === lastSafe ? 'edge' : 'safe'
 }
 
-function TeamName({ team }: { team: Team }) {
+function TeamName({ team, large }: { team: Team; large?: boolean }) {
   return (
-    <span className="sc-team">
+    <span className={large ? 'sc-team large' : 'sc-team'}>
       <img src={teamLogo(team.name)} alt="" />
-      <span><b>{team.name}</b><small>{team.owner}</small></span>
+      <span><b>{team.name}</b>{!large && <small>{team.owner}</small>}</span>
     </span>
   )
 }
@@ -133,13 +133,13 @@ function Overall({ teams }: { teams: Team[] }) {
   return (
     <div className="sc-scroll">
       <table>
-        <thead><tr><th>#</th><th className="left">Team</th><th className="left">Division</th><th>Move</th><th>Points</th><th className="left">Status</th></tr></thead>
+        <thead><tr><th>#</th><th className="left">Team</th><th className="left wide-only">Division</th><th>Move</th><th>Points</th><th className="left">Status</th></tr></thead>
         <tbody>
           {[...teams].sort((a, b) => a.seasonRank - b.seasonRank).map(t => (
             <tr key={t.id} className={isOut(t) ? 'out' : ''}>
               <td className="strong">{t.seasonRank}</td>
-              <td className="left"><TeamName team={t} /></td>
-              <td className="left">{t.division}</td>
+              <td className="left"><TeamName team={t} large /></td>
+              <td className="left wide-only">{t.division}</td>
               <td><Move change={isOut(t) ? null : t.rankChange} /></td>
               <td className="strong">{t.seasonPoints}</td>
               <td className="left"><Status team={t} /></td>
@@ -307,6 +307,85 @@ function Eliminated({ teams }: { teams: Team[] }) {
   ))
 }
 
+// ─── EVENTS ────────────────────────────────────────────────────────────────────
+const EVENT_GROUPS = [
+  { label: 'Events 1-8', from: 1, to: 8 },
+  { label: 'Events 9-13', from: 9, to: 13 },
+  { label: 'Finals', from: 14, to: 18 },
+].map(g => ({ label: g.label, events: Array.from({ length: g.to - g.from + 1 }, (_, i) => g.from + i) }))
+
+/** Teams with a place in the event, winner first. */
+function eventResults(data: ScoresResponse, event: number) {
+  return data.teams.filter(t => t.places[event - 1] !== null).sort((a, b) => a.places[event - 1]! - b.places[event - 1]!)
+}
+
+/** A list beside the page on wide screens, a drop-down everywhere else. */
+function EventPicker({ data, event, onPick }: { data: ScoresResponse; event: number | null; onPick: (event: number | null) => void }) {
+  return (
+    <>
+      <nav className="sc-events" aria-label="Event results">
+        {EVENT_GROUPS.map(g => (
+          <section key={g.label}>
+            <h2>{g.label}</h2>
+            {g.events.map(e => {
+              const winner = eventResults(data, e).find(t => t.places[e - 1] === 1)
+              return (
+                <button key={e} aria-current={event === e ? 'page' : undefined} onClick={() => onPick(e)}>
+                  <span className="sc-event-no">{e}</span>
+                  <span className="sc-event-name">
+                    {data.eventNames[e - 1] || `Event ${e}`}
+                    {winner && <small>Won by {winner.name}</small>}
+                    {!winner && e === data.eventsCompleted + 1 && <small>Next</small>}
+                  </span>
+                  {winner && <img src={teamLogo(winner.name)} alt="" />}
+                </button>
+              )
+            })}
+          </section>
+        ))}
+      </nav>
+      <label className="sc-pick sc-event-select">
+        Event results
+        <select value={event ?? ''} onChange={e => onPick(e.target.value ? Number(e.target.value) : null)}>
+          <option value="">Choose an event</option>
+          {EVENT_GROUPS.map(g => (
+            <optgroup key={g.label} label={g.label}>
+              {g.events.map(e => <option key={e} value={e}>{eventLabel(data, e)}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+    </>
+  )
+}
+
+function EventResults({ data, event }: { data: ScoresResponse; event: number }) {
+  const results = eventResults(data, event)
+  return (
+    <>
+      <h2 className="sc-heading first">{eventLabel(data, event)}</h2>
+      {results.length === 0 ? <p className="sc-empty">No results yet. They appear here once this event has been run.</p> : (
+        <div className="sc-scroll">
+          <table>
+            <thead><tr><th>Place</th><th className="left">Team</th><th className="left wide-only">Division</th><th>Points earned</th></tr></thead>
+            <tbody>
+              {results.map(t => (
+                <tr key={t.id}>
+                  <td className="strong">{t.places[event - 1]}</td>
+                  <td className="left"><TeamName team={t} large /></td>
+                  <td className="left wide-only">{t.division}</td>
+                  <td className="strong">{t.points[event - 1] ?? '-'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {results.length > 0 && event <= 13 && <p className="sc-foot">Points include the bonus for placing within the division.</p>}
+    </>
+  )
+}
+
 // ─── PAGE ──────────────────────────────────────────────────────────────────────
 const TABS = ['Divisions', 'Overall', 'Finals', 'Season graph', 'Elimination odds', 'Owners', 'Eliminated'] as const
 
@@ -314,6 +393,7 @@ export default function ScoresPage() {
   const { data, error } = useScores()
   const [picked, setPicked] = useState<typeof TABS[number] | null>(null)
   const [open, setOpen] = useState<string | null>(null)
+  const [event, setEvent] = useState<number | null>(null)
 
   if (!data) return <main className="sc-page"><p className="sc-empty" role="status">{error ?? 'Loading scores...'}</p></main>
 
@@ -342,22 +422,27 @@ export default function ScoresPage() {
 
       <nav className="sc-tabs" aria-label="Scores">
         {TABS.map(name => (
-          <button key={name} aria-current={tab === name ? 'page' : undefined} onClick={() => { setPicked(name); setOpen(null) }}>{name}</button>
+          <button key={name} aria-current={event === null && tab === name ? 'page' : undefined} onClick={() => { setPicked(name); setOpen(null); setEvent(null) }}>{name}</button>
         ))}
       </nav>
 
-      <div className="sc-body">
-        {error && <p className="sc-error" role="status">Showing the last scores received. Reconnecting...</p>}
-        {tab === 'Divisions' && (detail
-          ? <DivisionDetail division={detail} data={data} onBack={() => setOpen(null)} />
-          : <Divisions divisions={divisions} stage={stage} onOpen={setOpen} />)}
-        {tab === 'Overall' && <Overall teams={teams} />}
-        {tab === 'Finals' && <Finals data={data} />}
-        {tab === 'Season graph' && <SeasonGraph data={data} divisions={divisions} />}
-        {tab === 'Elimination odds' && <Odds data={data} divisions={divisions} />}
-        {tab === 'Owners' && <Owners teams={teams} />}
-        {tab === 'Eliminated' && <Eliminated teams={teams} />}
-        <p className="sc-updated">Updated {new Date(data.lastFetched).toLocaleTimeString()}. Refreshes by itself.</p>
+      <div className="sc-layout">
+        <EventPicker data={data} event={event} onPick={setEvent} />
+        <div className="sc-body">
+          {error && <p className="sc-error" role="status">Showing the last scores received. Reconnecting...</p>}
+          {event !== null ? <EventResults data={data} event={event} /> : <>
+          {tab === 'Divisions' && (detail
+            ? <DivisionDetail division={detail} data={data} onBack={() => setOpen(null)} />
+            : <Divisions divisions={divisions} stage={stage} onOpen={setOpen} />)}
+          {tab === 'Overall' && <Overall teams={teams} />}
+          {tab === 'Finals' && <Finals data={data} />}
+          {tab === 'Season graph' && <SeasonGraph data={data} divisions={divisions} />}
+          {tab === 'Elimination odds' && <Odds data={data} divisions={divisions} />}
+          {tab === 'Owners' && <Owners teams={teams} />}
+          {tab === 'Eliminated' && <Eliminated teams={teams} />}
+          </>}
+          <p className="sc-updated">Updated {new Date(data.lastFetched).toLocaleTimeString()}. Refreshes by itself.</p>
+        </div>
       </div>
     </main>
   )
