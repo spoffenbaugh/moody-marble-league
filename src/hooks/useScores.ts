@@ -1,148 +1,59 @@
 // src/hooks/useScores.ts
-// Fetches live scores from the Vercel serverless proxy (/api/scores).
-// Auto-refreshes every 60 seconds. Preserves stale data while reloading
-// so the UI never goes blank on a refresh.
+// Polls /api/scores. Keeps the last good scores on screen if a refresh fails.
 
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ScoresResponse, TeamRow } from '../../api/scores'
+import { useCallback, useEffect, useState } from 'react'
+import type { ScoresResponse, Team } from '../../api/scores'
 
-export type { TeamRow }
+export type { ScoresResponse, Stage, Team } from '../../api/scores'
 
-// ─── DERIVED TYPES ─────────────────────────────────────────────────────────────
+const REFRESH_MS = 30_000
 
-export interface DivisionStanding {
-  divisionName: string
-  teams: TeamRow[]           // sorted by div_rank ascending
+export interface Division { name: string; teams: Team[] }
+export interface OwnerStat { owner: string; teams: number; alive: number; total: number; average: number }
+
+export function isOut(team: Team) {
+  return team.status.startsWith('Out')
 }
-
-export interface OwnerStat {
-  owner: string
-  teams: TeamRow[]
-  totalScore: number
-  avgScore: number
-  activeTeams: number
-}
-
-// ─── HOOK ──────────────────────────────────────────────────────────────────────
-
-const REFRESH_MS = 60_000   // re-fetch every 60 seconds
-const STALE_MS   = 120_000  // show "data may be stale" warning after 2 minutes
 
 export function useScores() {
-  const [teams,       setTeams]       = useState<TeamRow[]>([])
-  const [loading,     setLoading]     = useState(true)
-  const [error,       setError]       = useState<string | null>(null)
-  const [lastFetched, setLastFetched] = useState<Date | null>(null)
-  const [isStale,     setIsStale]     = useState(false)
+  const [data, setData] = useState<ScoresResponse | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
-  const timerRef  = useRef<ReturnType<typeof setInterval> | null>(null)
-  const staleRef  = useRef<ReturnType<typeof setTimeout>  | null>(null)
-
-  const fetchScores = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true)
-    setError(null)
-
-    // Clear any existing stale timer
-    if (staleRef.current) clearTimeout(staleRef.current)
-
+  const refresh = useCallback(async () => {
     try {
-      const res = await fetch('/api/scores')
-      const data: ScoresResponse = await res.json()
-
-      if (data.error && data.teams.length === 0) {
-        setError(data.error)
-      } else {
-        setTeams(data.teams)
-        setLastFetched(new Date(data.lastFetched))
-        setIsStale(false)
-        // If we don't get a fresh fetch within STALE_MS, show stale warning
-        staleRef.current = setTimeout(() => setIsStale(true), STALE_MS)
-      }
-    } catch (e) {
-      setError('Could not reach the scores server. Check your connection.')
-    } finally {
-      setLoading(false)
+      const res = await fetch('/api/scores', { cache: 'no-store' })
+      const body: ScoresResponse = await res.json()
+      if (!res.ok || body.error) throw new Error(body.error)
+      setData(body)
+      setError(null)
+    } catch {
+      setError('Scores are not available right now. Trying again shortly.')
     }
   }, [])
 
   useEffect(() => {
-    fetchScores()
-    timerRef.current = setInterval(() => fetchScores(true), REFRESH_MS)
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
-      if (staleRef.current) clearTimeout(staleRef.current)
-    }
-  }, [fetchScores])
+    const first = setTimeout(refresh, 0)
+    const timer = setInterval(refresh, REFRESH_MS)
+    return () => { clearTimeout(first); clearInterval(timer) }
+  }, [refresh])
 
-  // ── Derived data ────────────────────────────────────────────────────────────
+  return { data, error, refresh }
+}
 
-  /** Teams grouped and sorted by division rank */
-  const divisionStandings: DivisionStanding[] = (() => {
-    const map = new Map<string, TeamRow[]>()
-    teams.forEach(t => {
-      const arr = map.get(t.division) ?? []
-      arr.push(t)
-      map.set(t.division, arr)
-    })
-    return Array.from(map.entries()).map(([divisionName, divTeams]) => ({
-      divisionName,
-      teams: [...divTeams].sort((a, b) => a.div_rank - b.div_rank),
-    }))
-  })()
+/** Divisions in sheet order, each sorted by rank. */
+export function byDivision(teams: Team[]): Division[] {
+  const names = [...new Set(teams.map(t => t.division))]
+  return names.map(name => ({
+    name,
+    teams: teams.filter(t => t.division === name).sort((a, b) => a.divisionRank - b.divisionRank),
+  }))
+}
 
-  /** Owner aggregate leaderboard */
-  const ownerStats: OwnerStat[] = (() => {
-    const map = new Map<string, TeamRow[]>()
-    teams.forEach(t => {
-      const arr = map.get(t.owner) ?? []
-      arr.push(t)
-      map.set(t.owner, arr)
-    })
-    return Array.from(map.entries()).map(([owner, ownerTeams]) => {
-      const active = ownerTeams.filter(t => t.status === 'ACTIVE' || t.status === 'FINALIST')
-      const total  = ownerTeams.reduce((s, t) => s + t.total_score, 0)
-      return {
-        owner,
-        teams:       ownerTeams,
-        totalScore:  total,
-        avgScore:    ownerTeams.length ? Math.round(total / ownerTeams.length) : 0,
-        activeTeams: active.length,
-      }
-    }).sort((a, b) => b.totalScore - a.totalScore)
-  })()
-
-  /** Just the active/finalist teams */
-  const activeTeams = teams.filter(t => t.status === 'ACTIVE' || t.status === 'FINALIST')
-
-  /** Finalists only */
-  const finalists = teams.filter(t => t.status === 'FINALIST')
-
-  /** Helper: get event scores array for a team (only played events, score > 0) */
-  function getEventScores(team: TeamRow): { event: number; score: number; placement: number }[] {
-    const results = []
-    for (let i = 1; i <= 16; i++) {
-      const score     = team[`e${i}_score`     as keyof TeamRow] as number
-      const placement = team[`e${i}_placement` as keyof TeamRow] as number
-      if (score > 0 || placement > 0) {
-        results.push({ event: i, score, placement })
-      }
-    }
-    return results
-  }
-
-  return {
-    // Raw
-    teams,
-    loading,
-    error,
-    lastFetched,
-    isStale,
-    refetch: () => fetchScores(false),
-    // Derived
-    divisionStandings,
-    ownerStats,
-    activeTeams,
-    finalists,
-    getEventScores,
-  }
+/** Owners by season points per team, since owners do not all have the same number of teams. */
+export function byOwner(teams: Team[]): OwnerStat[] {
+  return [...new Set(teams.map(t => t.owner))].map(owner => {
+    const own = teams.filter(t => t.owner === owner)
+    const total = own.reduce((sum, t) => sum + t.seasonPoints, 0)
+    return { owner, teams: own.length, alive: own.filter(t => !isOut(t)).length, total, average: total / own.length }
+  }).sort((a, b) => b.average - a.average)
 }

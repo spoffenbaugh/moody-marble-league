@@ -1,156 +1,141 @@
 // api/scores.ts
-// Vercel serverless function — runs server-side only.
-// The GOOGLE_SHEETS_API_KEY and SHEET_ID never reach the browser.
+// Vercel serverless function. Reads the "Live" tab of the season sheet and returns it as JSON.
+// The sheet does all the scoring; nothing is recalculated here.
 //
-// Deploy steps:
-//   1. Put this file at /api/scores.ts in your project root (NOT inside /src)
-//   2. In Vercel dashboard → Settings → Environment Variables, add:
-//        GOOGLE_SHEETS_API_KEY  =  your key
-//        VITE_SHEET_ID          =  your spreadsheet ID
-//   3. Redeploy. The frontend fetches /api/scores automatically.
+// The sheet must be shared as "Anyone with the link: Viewer". No API key is needed.
+// To point at another season's sheet, set LIVE_SHEET_URL in Vercel or change the default below.
 
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 
-// ─── TYPES ─────────────────────────────────────────────────────────────────────
-export interface TeamRow {
-  team_name: string
+const DEFAULT_URL =
+  'https://docs.google.com/spreadsheets/d/1feePnokcNKMI2iRh63galWHBnSzfHQBF_mlVHAdMzp4/export?format=csv&gid=9'
+
+export const EVENT_COUNT = 18
+export const SEASON_EVENTS = 13
+export const ODDS_AFTER = [5, 6, 7, 8, 10, 11, 12, 13]
+
+export type Stage = 'events_1_8' | 'events_9_13' | 'finals' | 'complete'
+export type Status = 'Active' | 'Out after 8' | 'Out after 13' | 'Finalist'
+
+export interface Team {
+  id: number
+  name: string
   division: string
   owner: string
-  status: 'ACTIVE' | 'ELIM R1' | 'ELIM R2' | 'FINALIST'
-  reg_season_score: number
-  finals_score: number
-  total_score: number
-  global_rank: number
-  div_rank: number
-  season_avg: number
-  last3_avg: number
-  trend: '▲ HOT' | '▼ COLD' | '→ STEADY'
-  // Events 1–16 scores and placements
-  e1_score: number;  e1_placement: number
-  e2_score: number;  e2_placement: number
-  e3_score: number;  e3_placement: number
-  e4_score: number;  e4_placement: number
-  e5_score: number;  e5_placement: number
-  e6_score: number;  e6_placement: number
-  e7_score: number;  e7_placement: number
-  e8_score: number;  e8_placement: number
-  e9_score: number;  e9_placement: number
-  e10_score: number; e10_placement: number
-  e11_score: number; e11_placement: number
-  e12_score: number; e12_placement: number
-  e13_score: number; e13_placement: number
-  e14_score: number; e14_placement: number
-  e15_score: number; e15_placement: number
-  e16_score: number; e16_placement: number
+  status: Status
+  seasonPoints: number
+  finalsPoints: number
+  divisionRank: number
+  seasonRank: number
+  finalsRank: number | null
+  rankChange: number | null
+  /** Chance of being cut at the next cutoff, 0 to 1. Null until odds are published. */
+  odds: number | null
+  /** One entry per event, 1-18. */
+  places: (number | null)[]
+  points: (number | null)[]
+  /** One entry per checkpoint in ODDS_AFTER. */
+  oddsHistory: (number | null)[]
+  /** Overall rank after events 1-13. */
+  ranks: (number | null)[]
 }
 
 export interface ScoresResponse {
-  teams: TeamRow[]
+  season: string
+  tournament: string
+  year: string
+  eventsCompleted: number
+  stage: Stage
+  eventNames: string[]
+  teams: Team[]
   lastFetched: string
   error?: string
 }
 
-// ─── HANDLER ───────────────────────────────────────────────────────────────────
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Allow the browser to cache for 60 seconds, Vercel CDN for 30 seconds
-  res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate=60')
-  res.setHeader('Access-Control-Allow-Origin', '*')
-
-  const API_KEY  = process.env.GOOGLE_SHEETS_API_KEY
-  const SHEET_ID = process.env.VITE_SHEET_ID
-
-  if (!API_KEY || !SHEET_ID) {
-    return res.status(500).json({
-      teams: [],
-      lastFetched: new Date().toISOString(),
-      error: 'Server misconfiguration: missing GOOGLE_SHEETS_API_KEY or VITE_SHEET_ID environment variables.',
-    } as ScoresResponse)
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = []
+  let row: string[] = [], cell = '', quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { cell += '"'; i++ }
+      else if (c === '"') quoted = false
+      else cell += c
+    } else if (c === '"') quoted = true
+    else if (c === ',') { row.push(cell); cell = '' }
+    else if (c === '\n') { row.push(cell.replace(/\r$/, '')); rows.push(row); row = []; cell = '' }
+    else cell += c
   }
+  if (cell || row.length) { row.push(cell); rows.push(row) }
+  return rows
+}
 
-  const range = encodeURIComponent('API EXPORT!A2:AZ34')
-  const url   = `https://sheets.googleapis.com/v4/spreadsheets/${SHEET_ID}/values/${range}?key=${API_KEY}`
+function num(v: string | undefined): number | null {
+  if (v === undefined || v.trim() === '') return null
+  const n = Number(v)
+  return Number.isFinite(n) ? n : null
+}
 
+function record(headers: string[], row: string[]): Record<string, string> {
+  return Object.fromEntries(headers.map((h, i) => [h.trim(), (row[i] ?? '').trim()]))
+}
+
+/** Sheet layout: rows 1-2 season info, row 3 event names, row 4 headers, rows 5-36 teams. */
+export function parseLive(csv: string): Omit<ScoresResponse, 'lastFetched'> {
+  const rows = parseCsv(csv)
+  const headers = rows[3] ?? []
+  const firstEvent = headers.indexOf('e1_place')
+  if (rows[0]?.[0] !== 'season' || firstEvent < 0) throw new Error('The Live tab does not have the expected layout.')
+
+  const info = record(rows[0], rows[1] ?? [])
+  const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1)
+
+  const teams = rows.slice(4).filter(r => r[1]?.trim()).map((r): Team => {
+    const t = record(headers, r)
+    return {
+      id: num(t.team_id) ?? 0,
+      name: t.team_name,
+      division: t.division,
+      owner: t.owner,
+      status: t.status as Status,
+      seasonPoints: num(t.season_points) ?? 0,
+      finalsPoints: num(t.finals_points) ?? 0,
+      divisionRank: num(t.division_rank) ?? 0,
+      seasonRank: num(t.season_rank) ?? 0,
+      finalsRank: num(t.finals_rank),
+      rankChange: num(t.rank_change),
+      odds: num(t.elimination_odds),
+      places: range(EVENT_COUNT).map(e => num(t[`e${e}_place`])),
+      points: range(EVENT_COUNT).map(e => num(t[`e${e}_points`])),
+      oddsHistory: ODDS_AFTER.map(e => num(t[`odds_${e}`])),
+      ranks: range(SEASON_EVENTS).map(e => num(t[`rank_${e}`])),
+    }
+  })
+
+  return {
+    season: info.season,
+    tournament: info.tournament,
+    year: info.year,
+    eventsCompleted: num(info.events_completed) ?? 0,
+    stage: info.stage as Stage,
+    eventNames: range(EVENT_COUNT).map(e => (rows[2]?.[firstEvent + e - 1] ?? '').trim()),
+    teams,
+  }
+}
+
+export default async function handler(_req: VercelRequest, res: VercelResponse) {
   try {
-    const sheetRes = await fetch(url)
-    if (!sheetRes.ok) {
-      const errText = await sheetRes.text()
-      console.error('Google Sheets error:', errText)
-      return res.status(502).json({
-        teams: [],
-        lastFetched: new Date().toISOString(),
-        error: `Google Sheets returned ${sheetRes.status}.`,
-      } as ScoresResponse)
+    const sheet = await fetch(process.env.LIVE_SHEET_URL ?? DEFAULT_URL, { signal: AbortSignal.timeout(8000) })
+    if (!sheet.ok || !sheet.headers.get('content-type')?.includes('text/csv')) {
+      throw new Error(`Google Sheets answered ${sheet.status}. Check that the sheet is shared as "Anyone with the link: Viewer".`)
     }
-
-    const json = await sheetRes.json()
-    const rows: string[][] = json.values ?? []
-
-    if (rows.length < 2) {
-      return res.status(200).json({
-        teams: [],
-        lastFetched: new Date().toISOString(),
-        error: 'Sheet returned no data rows.',
-      } as ScoresResponse)
-    }
-
-    // Row 0 of the response is row 2 of the sheet — the field names header
-    const headers: string[] = rows[0].map((h: string) => h.trim().toLowerCase())
-    // Rows 1+ are team data
-    const dataRows = rows.slice(1)
-
-    const teams: TeamRow[] = dataRows
-      .filter(row => row.length > 0 && row[0]?.trim())
-      .map(row => {
-        // Build a key→value map for this row
-        const obj: Record<string, string> = {}
-        headers.forEach((key, i) => { obj[key] = (row[i] ?? '').trim() })
-
-        const num = (key: string) => parseFloat(obj[key]) || 0
-        const str = (key: string) => obj[key] ?? ''
-
-        return {
-          team_name:       str('team_name'),
-          division:        str('division'),
-          owner:           str('owner'),
-          status:          (str('status') || 'ACTIVE') as TeamRow['status'],
-          reg_season_score: num('reg_season_score'),
-          finals_score:    num('finals_score'),
-          total_score:     num('total_score'),
-          global_rank:     num('global_rank'),
-          div_rank:        num('div_rank'),
-          season_avg:      num('season_avg'),
-          last3_avg:       num('last3_avg'),
-          trend:           (str('trend') || '→ STEADY') as TeamRow['trend'],
-          e1_score:  num('e1_score'),  e1_placement:  num('e1_placement'),
-          e2_score:  num('e2_score'),  e2_placement:  num('e2_placement'),
-          e3_score:  num('e3_score'),  e3_placement:  num('e3_placement'),
-          e4_score:  num('e4_score'),  e4_placement:  num('e4_placement'),
-          e5_score:  num('e5_score'),  e5_placement:  num('e5_placement'),
-          e6_score:  num('e6_score'),  e6_placement:  num('e6_placement'),
-          e7_score:  num('e7_score'),  e7_placement:  num('e7_placement'),
-          e8_score:  num('e8_score'),  e8_placement:  num('e8_placement'),
-          e9_score:  num('e9_score'),  e9_placement:  num('e9_placement'),
-          e10_score: num('e10_score'), e10_placement: num('e10_placement'),
-          e11_score: num('e11_score'), e11_placement: num('e11_placement'),
-          e12_score: num('e12_score'), e12_placement: num('e12_placement'),
-          e13_score: num('e13_score'), e13_placement: num('e13_placement'),
-          e14_score: num('e14_score'), e14_placement: num('e14_placement'),
-          e15_score: num('e15_score'), e15_placement: num('e15_placement'),
-          e16_score: num('e16_score'), e16_placement: num('e16_placement'),
-        } as TeamRow
-      })
-
-    return res.status(200).json({
-      teams,
-      lastFetched: new Date().toISOString(),
-    } as ScoresResponse)
-
+    const data = parseLive(await sheet.text())
+    // One sheet read serves everyone for 15 seconds, however many people are watching.
+    res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=15, stale-while-revalidate=30')
+    return res.status(200).json({ ...data, lastFetched: new Date().toISOString() } satisfies ScoresResponse)
   } catch (err) {
     console.error('scores API error:', err)
-    return res.status(500).json({
-      teams: [],
-      lastFetched: new Date().toISOString(),
-      error: 'Internal server error fetching scores.',
-    } as ScoresResponse)
+    res.setHeader('Cache-Control', 'no-store')
+    return res.status(502).json({ error: 'Scores are not available right now.' })
   }
 }
