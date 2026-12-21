@@ -11,8 +11,8 @@ const LOGOS = new Set([
   'turquoise-tempest', 'twisters', 'vanilla-thunder', 'yak-attack', 'yellow-fever', 'zoomies',
 ])
 
-/** Team logo by name. A new team shows the league logo until its file is added to public/images/teams and listed here. */
+/** Small team logo (160px) by name. A new team shows the league logo until its file is added to public/images/small and listed here. */
 export function teamLogo(name: string): string {
   const file = FILES[name] ?? name.toLowerCase().replace(/[^a-z0-9]+/g, '-')
-  return LOGOS.has(file) ? `/images/teams/${file}.png` : '/images/mml-logo.png'
+  return LOGOS.has(file) ? `/images/small/${file}.webp` : '/images/small/mml-logo.webp'
 }

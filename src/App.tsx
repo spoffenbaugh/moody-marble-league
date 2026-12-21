@@ -310,7 +310,7 @@ function Header() {
       <header style={{ background: '#fff', borderBottom: '1px solid #e5e7eb', position: 'sticky', top: 0, zIndex: 50 }}>
         <div style={{ maxWidth: 1280, margin: '0 auto', padding: '0 1.5rem', height: 64, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }} onClick={() => setMenuOpen(false)}>
-            <img src="/images/mml-logo.png" alt="Moody Marble League" style={{ height: 38, width: 'auto' }} />
+            <img src="/images/small/mml-logo.webp" alt="Moody Marble League" style={{ height: 38, width: 'auto' }} />
             <div>
               <div style={{ fontFamily: "'Barlow Condensed', Arial Narrow, Arial, sans-serif", fontWeight: 900, fontSize: 'clamp(14px, 3.5vw, 20px)', lineHeight: 1, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                 <span style={{ color: '#C8102E' }}>Moody </span>
@@ -387,7 +387,7 @@ function Footer() {
     <footer style={{ background: '#1a2a6e', borderTop: '3px solid #C8102E', marginTop: 0 }}>
       <div style={{ maxWidth: 1280, margin: '0 auto', padding: '2rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <img src="/images/mml-logo.png" alt="MML" style={{ height: 32, width: 'auto' }} />
+          <img src="/images/small/mml-logo.webp" alt="MML" style={{ height: 32, width: 'auto' }} />
           <div style={{ fontFamily: "'Barlow Condensed', Arial Narrow, Arial, sans-serif", fontWeight: 900, fontSize: 20, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
             <span style={{ color: '#C8102E' }}>Moody </span>
             <span style={{ color: '#fff' }}>Marble League</span>
