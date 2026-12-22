@@ -12,14 +12,18 @@ const START = new Date(2027, 1, 11)
 const END = new Date(2027, 1, 16)
 
 function countdown(now: Date) {
-  if (now >= END) return { big: 'Finished', small: 'Season 7 is in the books' }
+  if (now >= END) return { big: 'Finished', small: 'MML 7 is in the books' }
   if (now >= START) return { big: 'Live now', small: 'February 11–15' }
   const days = Math.ceil((START.getTime() - now.getTime()) / 86_400_000)
   return { big: String(days), small: days === 1 ? 'day to go' : 'days to go' }
 }
 
+// Teams need this many tournaments to make the all-time list.
+const MIN_TOURNAMENTS = 3
+const ranked = allTime.filter(t => t.seasons >= MIN_TOURNAMENTS)
+
 const SLIDES = [
-  { eyebrow: 'Season 7 · February 11–15, 2027', title: 'Thirty-two teams. Eighteen events. One champion.', deck: 'The Moody Marble League returns in February, with live scores and elimination odds after every event.', to: '/scores', cta: 'Open live scores', logo: 'MML' },
+  { eyebrow: 'MML 7: Lucky Seven · February 11–15, 2027', title: 'Thirty-two teams. Eighteen events. One champion.', deck: 'The Moody Marble League returns in February, with live scores and elimination odds after every event.', to: '/scores', cta: 'Open live scores', logo: 'MML' },
   { eyebrow: 'Reigning champions', title: 'From Broncos to Sorbetbes', deck: 'Nine years, a name change, and finally the championship that rewrote their history.', to: '/articles/broncos-to-sorbetbes', cta: 'Read the story', logo: 'Sorbetbes' },
   { eyebrow: 'Three championships', title: 'The HemoGoblins Legacy', deck: 'Three titles, one shadow, and a dynasty that still defines every future contender.', to: '/articles/hemogoblins-legacy', cta: 'Read the story', logo: 'HemoGoblins' },
   { eyebrow: 'Six seasons, no championship', title: 'The Trinitarians Curse', deck: 'A 7.67 average finish, one podium, and no trophy.', to: '/articles/trinitarians-curse', cta: 'Read the story', logo: 'Trinitarians' },
@@ -61,7 +65,7 @@ function NextTournament() {
     <section className="wrap section next">
       <div className="next-count"><b>{big}</b><span>{small}</span></div>
       <div>
-        <p className="eyebrow">Season 7 · February 11–15, 2027</p>
+        <p className="eyebrow">MML 7: Lucky Seven · February 11–15, 2027</p>
         <h2>Two cuts, then everyone starts over</h2>
         <ol className="stages">
           <li><b>Events 1–8</b>All 32 teams race. Last place in each division goes out.</li>
@@ -83,7 +87,7 @@ function Champion() {
           <div>
             <p className="eyebrow light">Reigning champion</p>
             <h2>{last.champion}</h2>
-            <p>Won the {last.tournament} in {last.year}</p>
+            <p>Won {last.tournament} in {last.year}</p>
           </div>
         </Link>
         <ol className="past-champions" aria-label="Every champion">
@@ -106,14 +110,14 @@ export default function HomePage() {
       <section className="wrap section home-table">
         <div>
           <h2>The best of all time</h2>
-          <p>Ranked by average finish across every season played. Lower is better.</p>
+          <p>Ranked by average finish, for teams that have played at least {MIN_TOURNAMENTS} tournaments. Lower is better.</p>
           <p>{teams.length} teams have raced in {SEASONS.length} seasons since 2016.</p>
           <Link to="/teams" className="text-link">See every team</Link>
         </div>
         <table className="table">
           <thead><tr><th>Rank</th><th>Team</th><th className="num">Seasons</th><th className="num">Titles</th><th className="num">Avg. finish</th></tr></thead>
           <tbody>
-            {allTime.slice(0, 10).map((t, i) => (
+            {ranked.slice(0, 10).map((t, i) => (
               <tr key={t.name}>
                 <td>{i + 1}</td>
                 <td><TeamLink name={t.name} /></td>

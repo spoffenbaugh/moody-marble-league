@@ -430,7 +430,7 @@ export default function ScoresPage() {
       <PageTitle title="Live scores" />
       <header className="sc-header">
         <div>
-          <p>{[data.season, tournament, data.year].filter(Boolean).join(' · ')}</p>
+          <p>{[tournament || data.season, data.year].filter(Boolean).join(' · ')}</p>
           <h1>Live scores</h1>
         </div>
         <dl>
