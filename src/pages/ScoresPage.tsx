@@ -26,12 +26,11 @@ function percent(odds: number) {
 }
 
 /** Where a division place stands against the next cutoff. */
-function zone(team: Team, stage: Stage): 'safe' | 'edge' | 'danger' | 'out' {
+function zone(team: Team, stage: Stage): 'safe' | 'danger' | 'out' {
   if (isOut(team)) return 'out'
   if (stage === 'finals' || stage === 'complete') return 'safe'
   const lastSafe = stage === 'events_1_8' ? 3 : 2
-  if (team.divisionRank > lastSafe) return 'danger'
-  return team.divisionRank === lastSafe ? 'edge' : 'safe'
+  return team.divisionRank > lastSafe ? 'danger' : 'safe'
 }
 
 function TeamName({ team, large }: { team: Team; large?: boolean }) {
@@ -50,6 +49,17 @@ function Move({ change }: { change: number | null }) {
     : <span className="sc-move down" aria-label={`Down ${-change}`}>▼{-change}</span>
 }
 
+/** Latest chance of being cut at the coming cutoff. Null once a team is out, in the finals, or before odds exist. */
+function cutOdds(team: Team, stage: Stage): number | null {
+  if (isOut(team) || stage === 'finals' || stage === 'complete') return null
+  return team.oddsHistory.slice(...oddsSpan(stage === 'events_9_13')).filter(v => v !== null).at(-1) ?? null
+}
+
+function CutOdds({ odds }: { odds: number | null }) {
+  if (odds === null) return <span className="sc-cut">-</span>
+  return <span className="sc-cut" aria-label={`${percent(odds)} chance of being cut`}>{percent(odds)}</span>
+}
+
 function Status({ team }: { team: Team }) {
   return <span className={`sc-status ${isOut(team) ? 'out' : team.status === 'Finalist' ? 'finalist' : ''}`}>{team.status}</span>
 }
@@ -62,9 +72,10 @@ function Divisions({ divisions, stage, onOpen }: { divisions: Division[]; stage:
     finals: 'The top two in each division reached the finals',
     complete: 'The top two in each division reached the finals',
   }[stage]
+  const hasOdds = divisions.some(d => d.teams.some(t => cutOdds(t, stage) !== null))
   return (
     <>
-      <p className="sc-note">{note}</p>
+      <p className="sc-note">{note}{hasOdds && '. The percentage is each team\'s chance of being cut.'}</p>
       <div className="sc-cards">
         {divisions.map(d => (
           <section key={d.name} className="sc-card">
@@ -74,7 +85,7 @@ function Divisions({ divisions, stage, onOpen }: { divisions: Division[]; stage:
                 <li key={t.id} className={zone(t, stage)}>
                   <span className="sc-pos">{t.divisionRank}</span>
                   <TeamName team={t} />
-                  <Move change={isOut(t) ? null : t.rankChange} />
+                  <CutOdds odds={cutOdds(t, stage)} />
                   <span className="sc-points">{t.seasonPoints}</span>
                 </li>
               ))}
