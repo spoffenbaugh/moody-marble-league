@@ -235,19 +235,19 @@ function Legend({ teams, detail }: { teams: Team[]; detail: (t: Team) => string 
 
 // ─── ELIMINATION ODDS ──────────────────────────────────────────────────────────
 function OddsCard({ division, second }: { division: Division; second: boolean }) {
-  const from = second ? 4 : 0
-  const events = ODDS_AFTER.slice(from, from + 4)
-  const teams = division.teams.filter(t => t.oddsHistory.slice(from, from + 4).some(v => v !== null)).sort((a, b) => a.id - b.id)
+  const [from, to] = oddsSpan(second)
+  const events = ODDS_AFTER.slice(from, to)
+  const teams = division.teams.filter(t => t.oddsHistory.slice(from, to).some(v => v !== null)).sort((a, b) => a.id - b.id)
   if (teams.length === 0) return null
-  const latest = (t: Team) => t.oddsHistory.slice(from, from + 4).filter(v => v !== null).at(-1)!
+  const latest = (t: Team) => t.oddsHistory.slice(from, to).filter(v => v !== null).at(-1)!
   return (
     <section className="sc-card sc-odds">
       <h2>{division.name}</h2>
       <Legend teams={teams} detail={t => percent(latest(t))} />
       <LineChart
         title={`${division.name}: chance of being cut`}
-        lines={teams.map((t, i) => ({ name: t.name, values: t.oddsHistory.slice(from, from + 4), color: COLORS[i] }))}
-        labels={events.map(e => `After E${e}`)}
+        lines={teams.map((t, i) => ({ name: t.name, values: t.oddsHistory.slice(from, to), color: COLORS[i] }))}
+        labels={events.map(e => `E${e}`)}
         min={0} max={1} ticks={[0, 0.5, 1]} dots small
         format={percent}
       />
@@ -255,18 +255,27 @@ function OddsCard({ division, second }: { division: Division; second: boolean })
   )
 }
 
+/** Odds checkpoints for each cutoff: after events 2-8, then after events 10-13. */
+function oddsSpan(second: boolean): [number, number] {
+  const split = ODDS_AFTER.indexOf(10)
+  return second ? [split, ODDS_AFTER.length] : [0, split]
+}
+
 function Odds({ data, divisions }: { data: ScoresResponse; divisions: Division[] }) {
-  const has = (from: number) => data.teams.some(t => t.oddsHistory.slice(from, from + 4).some(v => v !== null))
+  const has = (second: boolean) => {
+    const [from, to] = oddsSpan(second)
+    return data.teams.some(t => t.oddsHistory.slice(from, to).some(v => v !== null))
+  }
   const [choice, setChoice] = useState<boolean | null>(null)
-  if (!has(0)) return <p className="sc-empty">Odds appear after Event 5, three events before the first cutoff.</p>
-  const second = choice ?? has(4)
+  if (!has(false)) return <p className="sc-empty">Odds appear after Event 2.</p>
+  const second = choice ?? has(true)
   return (
     <>
       <div className="sc-switch">
         <button aria-pressed={!second} onClick={() => setChoice(false)}>First cutoff</button>
-        <button aria-pressed={second} disabled={!has(4)} onClick={() => setChoice(true)}>Second cutoff</button>
+        <button aria-pressed={second} disabled={!has(true)} onClick={() => setChoice(true)}>Second cutoff</button>
       </div>
-      <p className="sc-note">Chance of being cut after Event {second ? 13 : 8}. 0% and 100% are certain.</p>
+      <p className="sc-note">Chance of being cut after Event {second ? 13 : 8}, checked after each event. 0% and 100% are certain.</p>
       <div className="sc-cards wide">{divisions.map(d => <OddsCard key={d.name} division={d} second={second} />)}</div>
     </>
   )

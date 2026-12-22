@@ -12,7 +12,7 @@ const DEFAULT_URL =
 
 export const EVENT_COUNT = 18
 export const SEASON_EVENTS = 13
-export const ODDS_AFTER = [5, 6, 7, 8, 10, 11, 12, 13]
+export const ODDS_AFTER = [2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13]
 
 export type Stage = 'events_1_8' | 'events_9_13' | 'finals' | 'complete'
 export type Status = 'Active' | 'Out after 8' | 'Out after 13' | 'Finalist'
