@@ -54,10 +54,10 @@ const articles: Article[] = [
     tag: 'Historical Worst to First?',
     heroTeam: 'Yellow Fever',
     summary: 'From the Honeysuckles era to a 2025 finals berth, Yellow Fever may be the leagues most fascinating rebuild.',
-    pullQuote: '99 aggregate across six seasons. The math is unforgiving. The team keeps showing up anyway.',
+    pullQuote: '95 aggregate across six seasons. The math is unforgiving. The team keeps showing up anyway.',
     content: [
       'They started life as the Honeysuckles. Or the Sucklers, depending on which early bracket you read. They finished last in Season 1 with 50 points. They finished 14th in Season 2 and 16th in Season 3.',
-      'The name changed to Yellow Fever sometime before the New Age era. The results, mostly, did not. Across six seasons, Yellow Fever have the worst average placement of any team to compete in all six tournaments: 15.83. An aggregate of 95.',
+      'The name changed to Yellow Fever sometime before the New Age era. The results, mostly, did not. Across six seasons, Yellow Fever have the second-worst average placement of any team to compete in all six tournaments: 15.83, ahead of only the Orcas. An aggregate of 95.',
       'But here is what the numbers do not tell you: Yellow Fever had their best season ever in 2025. A 13th-place finish in the Iowa Open finals round meant competing against 15 of the league\'s best teams and outscoring Sin, GotToGo, and Mowers.',
       'The arc from Honeysuckles dead last in 2016 to a competitive finals berth in 2025 is nine years of stubbornness, reinvention, and refusal to quit.',
     ],
@@ -86,9 +86,9 @@ const articles: Article[] = [
     summary: 'Six seasons of elite consistency, repeated near-misses, and the most tortured fanbase in the sport.',
     pullQuote: 'They are the most consistent team this league has ever produced. They are also its greatest what-if.',
     content: [
-      'The numbers are almost cruel. Trinitarians have competed in all six MML seasons. Their average placement is 7.50, among the best in league history.',
-      'Season 1: 8th. Season 2: 9th. Season 3: 3rd. Season 4: 16th. Season 5: 3rd again. Season 6: 5th in the finals, watching Sorbetbes hoist the trophy.',
-      'What makes it stranger is how they lose. Not in collapses. Not in shocking eliminations. They simply finish near the top in competitions where they were always competitive and never quite first.',
+      'The numbers are almost cruel. Trinitarians have competed in all six MML seasons. Their average placement is 7.67, among the best in league history.',
+      'Season 1: 8th. Season 2: 9th. Season 3: 4th. Season 4: 17th. Season 5: 3rd. Season 6: 5th in the finals, watching Sorbetbes hoist the trophy.',
+      'What makes it stranger is how they lose. Season 4 aside, not in collapses. Not in shocking eliminations. They simply finish near the top in competitions where they were always competitive and never quite first.',
       'The MML\'s most reliable team is still waiting for the one result that would define a dynasty rather than haunt it.',
     ],
   },
@@ -103,7 +103,7 @@ const articles: Article[] = [
     pullQuote: 'Deep Sky has never beaten HemoGoblins when it mattered. Angels finally did in 2023. That changes everything.',
     content: [
       'Most rivalries are between two teams. The MML\'s defining rivalry has always needed three. Angels, Deep Sky, and HemoGoblins have spent six seasons pushing each other, chasing each other, and occasionally breaking each other\'s hearts.',
-      'HemoGoblins established dominance first. Angels were the perennial challengers. Deep Sky sat in the shadows, placing consistently until a 5th-place finish in Season 4 signaled they were ready to move up.',
+      'HemoGoblins established dominance first. Angels were the perennial challengers. Deep Sky sat in the shadows, placing consistently until a 5th-place finish in Season 3 signaled they were ready to move up.',
       'The 2023 Mach 3 tournament was the pivot point. HemoGoblins stumbled to 17th overall. Angels seized the moment and claimed the championship that had eluded them for seven years.',
       'Season 6\'s Iowa Open rewrote it again: HemoGoblins 4th, Angels 27th, Deep Sky 10th. Three teams, six seasons, never the same result twice.',
     ],
@@ -120,7 +120,7 @@ const articles: Article[] = [
       'When the Baldwin Invitational tipped off in 2016, nobody had HemoGoblins penciled in as the team to beat. They were seeded 12th, buried in the West Division, and facing an Angels squad that had looked dominant all week.',
       'They won anyway, posting 92 points, the highest individual score of the season, and walked away with the first championship in MML history.',
       'They came back in 2017 for the Colorado Classic and did it again. Back-to-back. A dynasty was forming.',
-      'Three championships across Seasons 1, 2, and 4. An average placement of 5.17 across all six seasons, the best in league history.',
+      'Three championships across Seasons 1, 2, and 4. An average placement of 5.00 across all six seasons, the best in league history.',
     ],
   },
   {
@@ -133,7 +133,7 @@ const articles: Article[] = [
     pullQuote: 'The longest road to a championship in MML history ended not with a comeback, but with a statement.',
     content: [
       'They competed in the very first tournament. They finished 4th. They waited nine years. Then they won.',
-      'In the summer of 2016, a team called the Broncos showed up to the Baldwin Invitational and immediately made their presence known. They finished 4th overall, the best debut of any team in the inaugural season.',
+      'In the summer of 2016, a team called the Broncos showed up to the Baldwin Invitational and immediately made their presence known. They finished 4th overall, just five points behind the champions.',
       'What followed was one of the more quietly painful arcs in league history. The Colorado Classic brought a 12th-place finish. The Michigan Games dropped them to 15th.',
       'The Iowa Open changed everything. Sorbetbes entered 2025 as a team with history but no crown, then posted 55 points in the finals, the highest finals score in the field.',
       'The Broncos who showed up fourth in 2016 became the Sorbetbes who stood first in 2025.',
@@ -176,7 +176,7 @@ const HERO_SLIDES = [
   { teamName: 'MML',         kicker: 'Est. 2016 · Six Seasons',           headline: 'The Moody Marble League',   sub: 'Six seasons. Thirty-six teams. Eight divisions. One championship at a time — this is the full story of the MML.', cta: 'View League History', slug: '/history' },
   { teamName: 'HemoGoblins', kicker: 'Dynasty · Seasons 1–4',             headline: 'The HemoGoblins Legacy',    sub: 'Three titles, one shadow, a dynasty that still defines every future MML contender.',                           cta: 'Read the Story',     slug: '/articles/hemogoblins-legacy' },
   { teamName: 'Sorbetbes',   kicker: 'Season 6 Champions · Iowa Open 2025',headline: 'From Broncos to Sorbetbes', sub: 'Nine years, a name change, and finally the championship that rewrote their history.',                          cta: 'Read the Story',     slug: '/articles/broncos-to-sorbetbes' },
-  { teamName: 'Trinitarians',kicker: 'Six Seasons · Zero Championships',   headline: 'The Trinitarians Curse',    sub: 'Second-best average placement in league history. The most tortured fanbase in the sport.',                     cta: 'Read the Story',     slug: '/articles/trinitarians-curse' },
+  { teamName: 'Trinitarians',kicker: 'Six Seasons · Zero Championships',   headline: 'The Trinitarians Curse',    sub: 'Six seasons, a 7.67 average placement, and no trophy. The most tortured fanbase in the sport.',                     cta: 'Read the Story',     slug: '/articles/trinitarians-curse' },
 ]
 
 function HeroSlideshow() {
