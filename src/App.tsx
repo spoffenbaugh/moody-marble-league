@@ -134,7 +134,7 @@ const articles: Article[] = [
     content: [
       'They competed in the very first tournament. They finished 4th. They waited nine years. Then they won.',
       'In the summer of 2016, a team called the Broncos showed up to the Baldwin Invitational and immediately made their presence known. They finished 4th overall, just five points behind the champions.',
-      'What followed was one of the more quietly painful arcs in league history. The Colorado Classic brought a 12th-place finish. The Michigan Games dropped them to 15th.',
+      'What followed was one of the more quietly painful arcs in league history. The Colorado Classic brought a 12th-place finish. The Michigan Games dropped them to 14th.',
       'The Iowa Open changed everything. Sorbetbes entered 2025 as a team with history but no crown, then posted 55 points in the finals, the highest finals score in the field.',
       'The Broncos who showed up fourth in 2016 became the Sorbetbes who stood first in 2025.',
     ],
