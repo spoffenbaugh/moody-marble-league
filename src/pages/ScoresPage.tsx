@@ -2,10 +2,12 @@
 // Live scores. The season sheet does all the scoring; this page only displays it.
 
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ODDS_AFTER } from '../../api/scores'
 import { byDivision, byOwner, isOut, useScores, type Division, type ScoresResponse, type Stage, type Team } from '../hooks/useScores'
+import { PageTitle } from '../components/page'
 import { LineChart, type Line } from './LineChart'
-import { teamLogo } from './teamLogos'
+import { teamLogo, teamPath } from '../teamLogos'
 import './scores.css'
 
 const COLORS = ['#f5b301', '#60a5fa', '#f87171', '#4ade80']
@@ -35,10 +37,10 @@ function zone(team: Team, stage: Stage): 'safe' | 'danger' | 'out' {
 
 function TeamName({ team, large }: { team: Team; large?: boolean }) {
   return (
-    <span className={large ? 'sc-team large' : 'sc-team'}>
+    <Link to={teamPath(team.name)} className={large ? 'sc-team large' : 'sc-team'}>
       <img src={teamLogo(team.name)} alt="" />
       <span><b>{team.name}</b>{!large && <small>{team.owner}</small>}</span>
-    </span>
+    </Link>
   )
 }
 
@@ -425,6 +427,7 @@ export default function ScoresPage() {
 
   return (
     <main className="sc-page">
+      <PageTitle title="Live scores" />
       <header className="sc-header">
         <div>
           <p>{[data.season, tournament, data.year].filter(Boolean).join(' · ')}</p>
