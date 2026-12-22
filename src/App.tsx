@@ -53,7 +53,7 @@ const articles: Article[] = [
     category: 'MML Deep Dive',
     tag: 'Historical Worst to First?',
     heroTeam: 'Yellow Fever',
-    summary: 'From the Honeysuckles era to a 2025 finals berth, Yellow Fever may be the leagues most fascinating rebuild.',
+    summary: 'From the Honeysuckles era to a 2025 finals berth, Yellow Fever may be the league\'s most fascinating rebuild.',
     pullQuote: '95 aggregate across six seasons. The math is unforgiving. The team keeps showing up anyway.',
     content: [
       'They started life as the Honeysuckles. Or the Sucklers, depending on which early bracket you read. They finished last in Season 1 with 50 points. They finished 14th in Season 2 and 16th in Season 3.',

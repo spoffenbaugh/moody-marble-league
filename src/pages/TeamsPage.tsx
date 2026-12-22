@@ -249,10 +249,9 @@ function slugify(name: string) {
 }
 
 function placeSuffix(n: number) {
-  if (n === 1) return '1st'
-  if (n === 2) return '2nd'
-  if (n === 3) return '3rd'
-  return `${n}th`
+  const tens = n % 100
+  const suffix = tens > 10 && tens < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'
+  return `${n}${suffix}`
 }
 
 function TeamBanner({ team }: { team: typeof teams[number] }) {
