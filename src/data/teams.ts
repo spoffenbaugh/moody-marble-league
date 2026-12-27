@@ -13,6 +13,7 @@ export const teams: TeamInfo[] = [
   { name: 'Flower Power',        color: '#BE185D', division: 'Relegated',       owner: 'Jeff', seasons: 1, average: '20.00', championships: 0 },
   { name: 'Fracture',            color: '#1E293B', division: 'Relegated',       owner: 'Jeff', seasons: 1, average: '24.00', championships: 0 },
   { name: 'GotToGo',             color: '#991B1B', division: 'South West',      owner: 'Joel', seasons: 2, average: '15.50', championships: 0 },
+  { name: 'Grim Leaper',         color: '#1B7F37', division: 'Rocky Mountains', owner: 'Sam',  seasons: 0, average: '–',     championships: 0 },
   { name: 'HemoGoblins',         color: '#B91C1C', division: 'South Central',   owner: 'Sam',  seasons: 6, average: '5.00',  championships: 3 },
   { name: 'Jawbreakers',         color: '#EAB308', division: 'Pacific Coast',   owner: 'Joel', seasons: 3, average: '14.00', championships: 0 },
   { name: 'Mowers',              color: '#15803D', division: 'Great Lakes',     owner: 'Jeff', seasons: 6, average: '11.33', championships: 0 },
@@ -21,15 +22,15 @@ export const teams: TeamInfo[] = [
   { name: 'Oysterium',           color: '#4D7C0F', division: 'Relegated',       owner: 'Sam',  seasons: 2, average: '13.00', championships: 0 },
   { name: 'Pengys',              color: '#111827', division: 'Great Plains',    owner: 'Sam',  seasons: 6, average: '7.67',  championships: 0 },
   { name: 'Peppermint Barks',    color: '#DC2626', division: 'New England',     owner: 'Jeff', seasons: 1, average: '20.00', championships: 0 },
-  { name: 'Peregrine',           color: '#0F766E', division: 'Rocky Mountains', owner: 'Sam',  seasons: 3, average: '10.67', championships: 0 },
   { name: 'Purps',               color: '#7E22CE', division: 'Great Lakes',     owner: 'Sam',  seasons: 6, average: '15.33', championships: 0 },
   { name: "Sam's Senior Sitizens",color: '#475569', division: 'Pacific Coast',   owner: 'Sam',  seasons: 6, average: '10.33', championships: 0 },
   { name: 'Sauce Boss',          color: '#DC2626', division: 'Great Lakes',     owner: 'Jeff', seasons: 1, average: '8.00',  championships: 0 },
   { name: 'Sin',                 color: '#0f0f0f', division: 'South Central',   owner: 'Joel', seasons: 6, average: '7.17',  championships: 1 },
   { name: 'Sorbetbes',           color: '#EA580C', division: 'Rocky Mountains', owner: 'Jeff', seasons: 6, average: '9.50',  championships: 1 },
   { name: 'Spartans',            color: '#B45309', division: 'New England',     owner: 'Sam',  seasons: 1, average: '28.00', championships: 0 },
-  { name: 'Specter',             color: '#166534', division: 'Rocky Mountains', owner: 'Sam',  seasons: 1, average: '18.00', championships: 0 },
+  { name: 'Specter',             color: '#166534', division: 'Relegated',       owner: 'Sam',  seasons: 1, average: '18.00', championships: 0 },
   { name: 'Tankers',             color: '#16A34A', division: 'Pacific Coast',   owner: 'Joel', seasons: 1, average: '6.00',  championships: 0 },
+  { name: 'Teal Team Six',       color: '#0F766E', division: 'Rocky Mountains', owner: 'Sam',  seasons: 3, average: '10.67', championships: 0 },
   { name: 'Tinsel Tango',        color: '#1D4ED8', division: 'South West',      owner: 'Jeff', seasons: 1, average: '25.00', championships: 0 },
   { name: 'Trinitarians',        color: '#D97706', division: 'New England',     owner: 'Joel', seasons: 6, average: '7.67',  championships: 0 },
   { name: 'Turquoise Tempest',   color: '#0F766E', division: 'South Central',   owner: 'Jeff', seasons: 1, average: '31.00', championships: 0 },
@@ -135,7 +136,7 @@ export const teamSeasonResults: Record<string, SeasonResult[]> = {
     { season: 'S5', year: 2023, tournament: 'MML 5: Mach 3',      place: 4 },
     { season: 'S6', year: 2025, tournament: 'MML 6: Iowa Open',   place: 19 },
   ],
-  Peregrine: [
+  'Teal Team Six': [
     { season: 'S4', year: 2021, tournament: 'MML 4: New Age MML', place: 15 },
     { season: 'S5', year: 2023, tournament: 'MML 5: Mach 3',      place: 15 },
     { season: 'S6', year: 2025, tournament: 'MML 6: Iowa Open',   place: 2 },
@@ -244,8 +245,10 @@ export const DIVISION_ORDER = [
   'South West', 'Great Plains', 'Great Lakes', 'New England', 'Relegated',
 ]
 
-/** Every team, best average finish first. */
-export const allTime = [...teams].sort((a, b) => parseFloat(a.average) - parseFloat(b.average) || b.seasons - a.seasons || a.name.localeCompare(b.name))
+const averageOf = (t: TeamInfo) => parseFloat(t.average) || Infinity
+
+/** Every team, best average finish first. A team that hasn't raced yet goes last. */
+export const allTime = [...teams].sort((a, b) => (averageOf(a) === averageOf(b) ? 0 : averageOf(a) - averageOf(b)) || b.seasons - a.seasons || a.name.localeCompare(b.name))
 
 export function ordinal(n: number) {
   const tens = n % 100

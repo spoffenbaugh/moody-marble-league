@@ -13,9 +13,9 @@ function TeamCard({ team }: { team: TeamInfo }) {
       <div>
         <h3>{team.name}</h3>
         {team.championships > 0 && <p className="titles">{team.championships}× champion</p>}
-        <p>{team.owner} · {team.seasons} {team.seasons === 1 ? 'season' : 'seasons'}</p>
+        <p>{team.owner} · {team.seasons === 0 ? 'New for MML 7' : `${team.seasons} ${team.seasons === 1 ? 'season' : 'seasons'}`}</p>
       </div>
-      <p className="average"><b>{team.average}</b> avg. finish</p>
+      {team.seasons > 0 && <p className="average"><b>{team.average}</b> avg. finish</p>}
     </Link>
   )
 }
@@ -64,11 +64,12 @@ export function TeamPage() {
         <dl className="stats">
           <div><dd>{team.seasons}</dd><dt>{team.seasons === 1 ? 'Season' : 'Seasons'}</dt></div>
           <div><dd>{team.average}</dd><dt>Average finish</dt></div>
-          <div><dd>{ordinal(best)}</dd><dt>Best finish</dt></div>
+          <div><dd>{results.length ? ordinal(best) : '–'}</dd><dt>Best finish</dt></div>
           <div><dd>{team.championships}</dd><dt>{team.championships === 1 ? 'Championship' : 'Championships'}</dt></div>
         </dl>
         <h2>Season results</h2>
-        <table className="table">
+        {results.length === 0 && <p>New for MML 7: Lucky Seven. No results yet.</p>}
+        {results.length > 0 && <table className="table">
           <thead><tr><th>Year</th><th>Tournament</th><th className="num">Finish</th></tr></thead>
           <tbody>
             {results.map(r => (
@@ -79,7 +80,7 @@ export function TeamPage() {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table>}
       </div>
     </main>
   )

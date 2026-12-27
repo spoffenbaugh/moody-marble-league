@@ -111,7 +111,7 @@ export default function HomePage() {
         <div>
           <h2>The best of all time</h2>
           <p>Ranked by average finish, for teams that have played at least {MIN_TOURNAMENTS} tournaments. Lower is better.</p>
-          <p>{teams.length} teams have raced in {SEASONS.length} seasons since 2016.</p>
+          <p>{teams.filter(t => t.seasons > 0).length} teams have raced in {SEASONS.length} seasons since 2016.</p>
           <Link to="/teams" className="text-link">See every team</Link>
         </div>
         <table className="table">

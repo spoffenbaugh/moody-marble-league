@@ -6,8 +6,8 @@ const FILES: Record<string, string> = {
 
 const LOGOS = new Set([
   'accio', 'angels', 'big-cats', 'club-baby-seal', 'deep-sky', 'double-truffle', 'expressos', 'fracture', 'gottogo',
-  'hemo-goblins', 'jawbreakers', 'mowers', 'navigators', 'orcas', 'pengys', 'peppermint-barks', 'peregrine',
-  'purps', 'sams-senior-sitizens', 'sauce-boss', 'sin', 'sorbetbes', 'spartans', 'specter', 'tankers', 'tinsel-tango', 'trinitarians',
+  'grim-leaper', 'hemo-goblins', 'jawbreakers', 'mowers', 'navigators', 'orcas', 'pengys', 'peppermint-barks',
+  'purps', 'sams-senior-sitizens', 'sauce-boss', 'sin', 'sorbetbes', 'spartans', 'specter', 'tankers', 'teal-team-six', 'tinsel-tango', 'trinitarians',
   'turquoise-tempest', 'twisters', 'vanilla-thunder', 'yak-attack', 'yellow-fever', 'zoomies',
 ])
 
